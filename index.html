@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Finder — Light Maroon Edition</title>
+  <link rel="stylesheet" href="assets/css/style.css?v=3.1" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Classroom Finder</h1>
+      <p>Status-Based Classroom &amp; Equipment Availability</p>
+    </div>
+    <div class="topbar-actions">
+      <div id="userBar" class="userbar hidden">
+        <span id="userName"></span>
+        <span id="userRole" class="role-badge"></span>
+        <button type="button" class="secondary" id="logoutBtn">Log out</button>
+      </div>
+      <button type="button" class="secondary" id="openDpaBtn">Data Privacy Notice (RA 10173)</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ===== Logged-out view: Login + Registration ===== -->
+    <div id="authView" class="grid-2">
+      <section class="card">
+        <h2>Log In</h2>
+        <form id="loginForm">
+          <label>
+            Institutional Email
+            <input type="email" name="email" placeholder="name@pup.edu.ph" autocomplete="username" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" autocomplete="current-password" required />
+          </label>
+          <button type="submit">Log In</button>
+        </form>
+        <div id="loginAlert" class="alert"></div>
+      </section>
+
+      <section class="card">
+        <h2>Create an Account</h2>
+        <p class="hint">Every account is reviewed by the admin first. You can log in once your ID or certificate is verified.</p>
+        <form id="registerForm" enctype="multipart/form-data">
+          <label>
+            Full Name
+            <input type="text" name="full_name" autocomplete="name" required />
+          </label>
+          <label>
+            Institutional Email
+            <input type="email" name="email" placeholder="name@pup.edu.ph" autocomplete="username" required />
+          </label>
+          <label>
+            Role
+            <select name="role" id="roleSelect" required>
+              <option value="student_leader">Student Leader (org meetings)</option>
+              <option value="class_officer">Class Officer (class reservations)</option>
+              <option value="faculty">Faculty</option>
+            </select>
+          </label>
+          <label>
+            Password (at least 8 characters)
+            <input type="password" name="password" minlength="8" autocomplete="new-password" required />
+          </label>
+          <label>
+            Confirm Password
+            <input type="password" name="password_confirm" minlength="8" autocomplete="new-password" required />
+          </label>
+          <label id="idPhotoField">
+            <span id="idPhotoLabel">Student ID (JPG, PNG or PDF — max 5 MB)</span>
+            <input type="file" name="verification_doc" accept=".jpg,.jpeg,.png,.pdf" required />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" name="dpa_accepted" value="1" required />
+            <span>I consent to data collection under the Philippine Data Privacy Act (RA 10173).</span>
+          </label>
+          <button type="submit">Register Account</button>
+        </form>
+        <div id="registerAlert" class="alert"></div>
+      </section>
+    </div>
+
+    <!-- ===== Logged-in view: modules are shown per role ===== -->
+    <div id="appView" class="hidden">
+
+      <!-- Dashboard: every role -->
+      <section class="card">
+        <h2>Classroom Availability Dashboard</h2>
+        <p class="hint">Status is calculated live from today's schedules. Updated <span id="serverTime">—</span>.</p>
+        <label class="checkbox-row">
+          <input type="checkbox" id="busyOnly" />
+          <span>Show only rooms that are not vacant right now</span>
+        </label>
+        <div id="roomsGrid"></div>
+        <div id="roomsAlert" class="alert"></div>
+      </section>
+
+      <!-- Schedule view: every role. Shows what is booked on ANY date, so double bookings are visible up front. -->
+      <section class="card" id="scheduleCard">
+        <h2>Room Bookings by Date</h2>
+        <p class="hint">See which rooms are already reserved or scheduled — check here before reserving.</p>
+        <div class="filters-row">
+          <button type="button" class="secondary" id="viewPrev" aria-label="Previous day">&larr;</button>
+          <input type="date" id="viewDate" aria-label="Date to view" />
+          <button type="button" class="secondary" id="viewNext" aria-label="Next day">&rarr;</button>
+          <button type="button" class="secondary" id="viewToday">Today</button>
+          <select id="viewRoom" aria-label="Filter by room"></select>
+        </div>
+        <h3 id="scheduleTitle" class="floor-title">Bookings</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Room</th>
+                <th>Time</th>
+                <th>Booking</th>
+                <th>Type</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="modules">
+        <!-- Reservation: student leader (org meetings), class officer (class use), admin -->
+        <section class="card" id="reserveCard" data-roles="student_leader class_officer">
+          <h2 id="reserveTitle">Room Reservation</h2>
+          <form id="reserveForm" enctype="multipart/form-data">
+            <label id="purposeField" class="hidden">
+              Purpose
+              <select name="purpose" id="purposeSelect">
+                <option value="org_meeting">Org meeting</option>
+                <option value="class_use">Class use</option>
+              </select>
+            </label>
+            <label>
+              Classroom
+              <select name="room_id" id="reserveRoomSelect" required></select>
+            </label>
+            <label>
+              Event / Meeting Title
+              <input type="text" name="title" maxlength="150" placeholder="e.g., Org General Assembly" required />
+            </label>
+            <label>
+              Date
+              <input type="date" name="schedule_date" id="scheduleDateInput" required />
+            </label>
+            <div id="availabilityBox" class="avail-box hidden"></div>
+            <div class="grid-2">
+              <label>
+                Start Time
+                <input type="time" name="start_time" required />
+              </label>
+              <label>
+                End Time
+                <input type="time" name="end_time" required />
+              </label>
+            </div>
+            <label id="approvalField">
+              <span id="approvalLabel">Approval Document (PDF, JPG, PNG — max 5 MB)</span>
+              <input type="file" name="approval_doc" id="approvalInput" accept=".pdf,.jpg,.jpeg,.png" />
+            </label>
+            <button type="submit">Submit Reservation</button>
+          </form>
+          <div id="reserveAlert" class="alert"></div>
+        </section>
+
+        <!-- Equipment borrowing: every role -->
+        <section class="card">
+          <h2>Equipment Borrowing</h2>
+          <p class="hint">Borrowing as <strong id="borrowerName">—</strong></p>
+          <form id="equipmentForm">
+            <label>
+              Equipment Option
+              <select name="item_name" required>
+                <option value="Remote">Remote</option>
+                <option value="HDMI">HDMI</option>
+                <option value="Remote & HDMI">Remote &amp; HDMI</option>
+              </select>
+            </label>
+            <label>
+              Target Room
+              <select name="room_code" id="equipRoomSelect" required></select>
+            </label>
+            <label>
+              Quantity (Fixed 1-to-1 per Room)
+              <input type="number" value="1" min="1" max="1" readonly />
+            </label>
+            <button type="submit">Log Equipment Checkout</button>
+          </form>
+          <div id="equipmentAlert" class="alert"></div>
+        </section>
+
+        <!-- CSV seeding: faculty (and admin) -->
+        <section class="card" data-roles="faculty">
+          <h2>CSV Schedule Seeding</h2>
+          <p class="hint">
+            Format: <code>room_code,schedule_date,start_time,end_time,title,status</code>
+          </p>
+          <form id="csvForm" enctype="multipart/form-data">
+            <label>
+              Schedule CSV File
+              <input type="file" name="csv_file" accept=".csv" required />
+            </label>
+            <button type="submit">Seed Schedules from CSV</button>
+          </form>
+          <div id="csvAlert" class="alert"></div>
+        </section>
+      </div>
+
+      <!-- Equipment logs: every role -->
+      <section class="card">
+        <h2>Equipment Checkout &amp; Return Logs</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Equipment</th>
+                <th>Borrower</th>
+                <th>Room</th>
+                <th>Qty</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="equipmentTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- User management: admin only -->
+      <section class="card" id="usersCard" data-roles="admin">
+        <h2>Account Verification &amp; Users <span id="pendingCount" class="pending-count"></span></h2>
+        <p class="hint">Open each person's ID or certificate, then verify or reject. Only verified accounts can log in.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>ID / Certificate</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+        <div id="usersAlert" class="alert"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Data Privacy Modal -->
+  <div id="dpaModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3>Philippine Data Privacy Act Notice</h3>
+      <p style="font-size:0.9rem; color:var(--text-muted);">
+        Information collected in Classroom Finder (names, institutional emails, ID photos, reservation approvals,
+        and Remote/HDMI borrowing logs) is used solely for classroom scheduling, verification, and campus resource tracking.
+      </p>
+      <button type="button" id="closeDpaBtn">Close Notice</button>
+    </div>
+  </div>
+
+  <script src="assets/js/app.js?v=3.1"></script>
+</body>
+</html>
