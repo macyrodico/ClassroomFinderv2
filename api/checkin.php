@@ -35,7 +35,7 @@ if (!$schedule) {
 
 if (!can_check_in($schedule, $user, $nowTs)) {
     http_response_code(403);
-    echo json_encode(['error' => 'You cannot check in to this booking right now. Check-in opens 15 minutes before the start, and a reservation is released 15 minutes after it.']);
+    echo json_encode(['error' => 'You cannot check in to this booking right now. Check-in opens 10 minutes before the start, and a reservation is released 10 minutes after it.']);
     exit;
 }
 

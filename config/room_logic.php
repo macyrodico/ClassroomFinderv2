@@ -7,8 +7,8 @@
  * A reservation that nobody checked in to within the grace period is released,
  * so the room goes back to Vacant by itself.
  */
-const RESERVATION_GRACE_MINUTES = 15;
-const CHECKIN_EARLY_MINUTES = 15;
+const RESERVATION_GRACE_MINUTES = 10;
+const CHECKIN_EARLY_MINUTES = 10;
 
 function sched_start_ts(array $s): int { return strtotime($s['schedule_date'] . ' ' . $s['start_time']); }
 function sched_end_ts(array $s): int   { return strtotime($s['schedule_date'] . ' ' . $s['end_time']); }
